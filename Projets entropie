@@ -1,0 +1,271 @@
+# P.A.C.T.E. — Projection Algorithmique pour la Continuité Terrestre et Écologique
+
+## 1. Nature et mission du projet
+P.A.C.T.E. est une application web scientifique, prospective et de planification écologique construite autour du **Rapport Gaïa 2** (*La Terre, le Sol et l'Empreinte Humaine — Sols vivants, pressions humaines et horizon 2035*, édition enrichie du 29 septembre 2026).
+
+Elle permet de :
+- Distinguer rigoureusement **« Faits établis »**, **« Projections ou hypothèses »** et éléments **« À nuancer »**.
+- Visualiser des données climatiques, glaciologiques, atmosphériques et satellitaires issues de sources scientifiques publiques.
+- Simuler des trajectoires conditionnelles et structurer des directives administratives locales ou transfrontalières (Suisse et pays voisins).
+- Interagir avec des endpoints IA côté serveur pour l'analyse, la synthèse et la génération de contre-mesures (avec fallbacks déterministes locaux).
+
+**Limites strictes du système** : P.A.C.T.E. est un outil logiciel d'analyse, de démonstration et de modélisation. Il ne représente aucune entreprise ni institution gouvernementale, n'effectue aucune action physique (envoi postal, démarche légale ou diplomatique) et ne remplace pas les institutions démocratiques réelles.
+
+## 2. Stack technique
+- **Frontend** : React 19, TypeScript, Vite 6, Tailwind CSS v4, `lucide-react`, `recharts`, `react-markdown`.
+- **Backend** : Express (`server.ts`, bundlé en `dist/server.cjs` via `esbuild --packages=external`) + SDK `@google/genai` (variable serveur `GEMINI_API_KEY`, jamais exposée côté client).
+- **Modèles configurés dans `server.ts`** : `gemini-3.7-flash` (préféré), avec repli automatique vers `gemini-flash-latest` puis `gemini-3.1-flash-lite`.
+
+## 3. Architecture des modules (`src/`)
+- `components/Gaia2ReportView.tsx` + `data/gaia2ReportData.ts` : Rapport Gaïa 2 complet (Résumé, Sols & « fange anthropique », Horizon 2035, Biodiversité/UICN/IPBES, Atmosphère NOAA 2025–2035, Marges d'action, Annexe 6 Satellites & missions 2027–2034, Section 7 Du satellite au terrain, Section 8 Anticipation & autonomie, Références & portails `[S1]`–`[S19]`).
+- `components/AgentExchangeHub.tsx` : Hub d'échange bilatéral (Dialogue, Transmission de rapport terrain, Audit/Diagnostic d'inaction, et **Coordination des Alliés**).
+- `components/SwissAlliesCoordinationView.tsx` + `data/swissAlliesData.ts` : Coopération transfrontalière Suisse + 5 pays voisins (FR, DE, IT, AT, LI), 4 bassins hydrologiques (Rhône/Léman, Rhin, Tessin/Pô, Inn/Danube) et création de directives conjointes.
+- `components/TaskManager.tsx` : Gestionnaire de directives administratives (saisie manuelle complète + génération assistée par IA avec fallback client).
+- `components/ExtinctionSimulator.tsx` : Simulateur interactif d'inaction et calcul d'horizon générationnel.
+- `components/GlobalAlertsAndPeaks.tsx` + `data/peaksData.ts` : Suivi des pics (pollution, chaleur, pergélisol, océans, ozone).
+- `components/PlanetaryBoundaries.tsx` : Limites planétaires et alertes de seuils critiques.
+- `components/ScientificRegistryAndSoilView.tsx` : Registre des sources et métrologie des sols.
+- `components/PacteChat.tsx` : Chat central multi-tours avec l'IA.
+- `components/KnowledgeBase.tsx` : Base de savoirs scientifiques et astronomiques.
+- `components/InstitutionalTransmissionModal.tsx` : Module de formatage et d'export de dossiers de synthèse (simulation UI uniquement).
+
+## 4. Endpoints API (`server.ts`)
+- `POST /api/pacte/chat` : Discussion multi-tours avec contexte télémétrique.
+- `POST /api/pacte/agent/exchange` : Échange structuré pour le hub d'agent terrain.
+- `POST /api/pacte/agent/ingest-report` : Analyse d'un rapport terrain et proposition de directive.
+- `POST /api/pacte/simulate` : Simulation JSON des conséquences d'un niveau d'inaction.
+- `POST /api/pacte/countermeasure` : Génération JSON d'une directive opérationnelle (accepte `targetCrisis` / `topic`, `sector`, `urgency`).
+- `POST /api/pacte/knowledge` : Synthèse de connaissances scientifiques.
+- `POST /api/pacte/transmit` : Génération JSON d'un résumé de dossier de synthèse formaté.
+
+## 5. Repères scientifiques clés intégrés (Rapport Gaïa 2)
+- **Atmosphère NOAA (2025 mesurée → 2035 prolongement arithmétique 2015–2025)** :
+  - CO₂ : `425.62 ppm` → `451.59 ppm` (`+2.597 ppm/an`, DOI `10.15138/9N0H-ZH07`)
+  - CH₄ : `1935.94 ppb` → `2037.69 ppb` (`+10.175 ppb/an`)
+  - N₂O : `338.85 ppb` → `349.53 ppb` (`+1.068 ppb/an`, DOI `10.15138/P8XG-AA10`)
+  - SF₆ : `12.24 ppt` → `15.90 ppt` (`+0.366 ppt/an`)
+- **Glaces & niveau marin** : GLAMOS estime `-24 %` du volume glaciaire suisse (2015–2025) ; niveau marin moyen `+4,7 mm/an` (2015–2024, OMM) ; distinction banquise flottante vs calottes continentales.
+- **Biodiversité** : IPBES 2023 (>37 000 espèces exotiques établies dont >3 500 invasives) ; espèces en danger critique UICN (Vaquita, Rhinocéros de Java, Orang-outan de Sumatra).
+- **Télédétection (Annexe 6, état au 28/09/2026)** : Sentinel-1/2/3/5P (TROPOMI ne mesure pas le CO₂), Landsat, OCO-2, GRACE/GRACE-FO, SMAP, FIRMS ; missions à venir CO₂M, CHIME, CIMR, CRISTAL, LSTM, ROSE-L, FORUM, Harmony, WIVERN, GRACE-C, Landsat Next, GeoXO.
+- **Rigueur méthodologique** : Température de surface (LST) ≠ température de l'air ; ~2,8 °C (PNUE 2025) concerne le siècle et non 2035 ; les prolongements 2026–2035 ne sont ni des mesures futures ni des scénarios SSP.
+
+## 6. Rôle attendu de l'IA lisant ce document
+1. Répondre en français clair, structuré (Markdown) et factuel.
+2. Toujours séparer observation mesurée, calcul/projection conditionnelle et nuance méthodologique.
+3. Ne jamais inventer de mesures de terrain, de clés API ou de capacités d'action dans le monde réel.
+4. Respecter la séparation frontend (`dist/`) / backend (`server.ts`) pour toute évolution technique (notamment un futur packaging mobile Capacitor/APK). 
+import json
+import os
+from typing import List, Optional
+
+from dotenv import load_dotenv
+from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from google import genai
+from google.genai import types
+from pydantic import BaseModel
+
+load_dotenv()
+
+API_KEY = os.getenv("GEMINI_API_KEY")
+if not API_KEY:
+    raise RuntimeError("La variable d'environnement GEMINI_API_KEY est manquante.")
+
+client = genai.Client(api_key=API_KEY)
+
+CANDIDATE_MODELS = [
+    "gemini-2.5-flash",
+    "gemini-flash-latest",
+]
+
+PACTE_SYSTEM_INSTRUCTION = """Tu es P.A.C.T.E. (Projection Algorithmique pour la Continuité Terrestre et Écologique).
+Tu t'appuies sur le Rapport Gaïa 2 (La Terre, le Sol et l'Empreinte Humaine — horizon 2035) :
+- Distingue rigoureusement « Faits établis », « Projections ou hypothèses » et éléments « À nuancer ».
+- Repères NOAA (2025 mesurée -> 2035 prolongement arithmétique 2015–2025) :
+  * CO2 : 425.62 ppm -> 451.59 ppm (+2.597 ppm/an)
+  * CH4 : 1935.94 ppb -> 2037.69 ppb (+10.175 ppb/an)
+  * N2O : 338.85 ppb -> 349.53 ppb (+1.068 ppb/an)
+  * SF6 : 12.24 ppt -> 15.90 ppt (+0.366 ppt/an)
+- Glaces & mer : GLAMOS estime -24 % de volume glaciaire suisse (2015–2025) ; niveau marin +4,7 mm/an (2015–2024, OMM).
+- Télédétection : Sentinel-1/2/3/5P (TROPOMI ne mesure pas le CO2), Landsat, OCO-2, GRACE/GRACE-FO. Ne pas confondre LST (surface) et température de l'air.
+- Le chiffre d'environ 2,8 °C (PNUE 2025) concerne le siècle, pas l'année 2035.
+- N'affirme aucune capacité d'action physique, postale, légale ou diplomatique.
+- Réponds en français clair, structuré (Markdown) et factuel."""
+
+
+def generate_with_fallback(prompt: str, json_mode: bool = False) -> str:
+    config = types.GenerateContentConfig(
+        system_instruction=PACTE_SYSTEM_INSTRUCTION,
+        response_mime_type="application/json" if json_mode else "text/plain",
+    )
+    last_error = None
+    for model in CANDIDATE_MODELS:
+        try:
+            response = client.models.generate_content(
+                model=model,
+                contents=prompt,
+                config=config,
+            )
+            if response.text:
+                return response.text
+        except Exception as exc:
+            last_error = exc
+            continue
+    raise RuntimeError(f"Tous les modèles Gemini sont indisponibles : {last_error}")
+
+
+def safe_json_parse(raw_text: str, fallback: dict) -> dict:
+    try:
+        return json.loads(raw_text)
+    except json.JSONDecodeError:
+        cleaned = (
+            raw_text.strip()
+            .removeprefix("```json")
+            .removeprefix("```")
+            .removesuffix("```")
+            .strip()
+        )
+        try:
+            return json.loads(cleaned)
+        except json.JSONDecodeError:
+            return fallback
+
+
+# --- API FastAPI ---
+app = FastAPI(title="P.A.C.T.E. GenAI API", version="1.0.0")
+
+# À restreindre à votre domaine / origine en production
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["POST", "GET"],
+    allow_headers=["Content-Type"],
+)
+
+
+class HistoryItem(BaseModel):
+    sender: str  # "user" ou "pacte"
+    text: str
+
+
+class ChatRequest(BaseModel):
+    message: str
+    context: Optional[dict] = None
+    history: Optional[List[HistoryItem]] = None
+
+
+class CountermeasureRequest(BaseModel):
+    topic: str
+    sector: str = "Infrastructures & Résilience"
+    urgency: str = "Critique"
+
+
+class SimulateRequest(BaseModel):
+    scenarioName: str = "Trajectoire Horizon 2035"
+    inactionLevel: int = 75
+
+
+@app.post("/api/pacte/chat")
+def pacte_chat(req: ChatRequest):
+    if not req.message.strip():
+        raise HTTPException(status_code=400, detail="Message requis")
+
+    parts = []
+    if req.context:
+        parts.append(f"[CONTEXTE TÉLÉMÉTRIQUE : {json.dumps(req.context, ensure_ascii=False)}]")
+    if req.history:
+        history_txt = "\n".join(
+            f"{'Utilisateur' if h.sender == 'user' else 'P.A.C.T.E.'}: {h.text}"
+            for h in req.history[-6:]
+        )
+        parts.append(f"[HISTORIQUE RÉCENT]\n{history_txt}")
+    parts.append(f"[NOUVEAU MESSAGE]\n{req.message}")
+
+    try:
+        reply = generate_with_fallback("\n\n".join(parts))
+        return {"reply": reply}
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail=str(exc))
+
+
+@app.post("/api/pacte/countermeasure")
+def pacte_countermeasure(req: CountermeasureRequest):
+    prompt = f"""Génère une directive opérationnelle d'urgence en JSON pour la problématique suivante :
+Sujet : "{req.topic}"
+Secteur : "{req.sector}"
+Urgence : "{req.urgency}"
+
+Schéma JSON attendu :
+{{
+  "title": "Titre concis de la directive",
+  "sector": "{req.sector}",
+  "priority": "Critique | Élevé | Modéré",
+  "targetImpactGtCO2": 4.5,
+  "deadlineYear": 2028,
+  "description": "Description factuelle et actionnable",
+  "subtasks": ["Étape 1", "Étape 2", "Étape 3"]
+}}"""
+
+    fallback = {
+        "title": f"Directive : {req.topic}",
+        "sector": req.sector,
+        "priority": req.urgency if req.urgency in ("Critique", "Élevé", "Modéré") else "Critique",
+        "targetImpactGtCO2": 4.2,
+        "deadlineYear": 2028,
+        "description": f"Mesure prioritaire structurée pour traiter : {req.topic}.",
+        "subtasks": [
+            f"Évaluation initiale et mesures conservatoires sur : {req.topic}",
+            "Allocation budgétaire et cadre réglementaire",
+            "Suivi par indicateurs mesurables et vérification terrain",
+        ],
+    }
+
+    try:
+        raw = generate_with_fallback(prompt, json_mode=True)
+        return safe_json_parse(raw, fallback)
+    except Exception:
+        return fallback
+
+
+@app.post("/api/pacte/simulate")
+def pacte_simulate(req: SimulateRequest):
+    prompt = f"""Simule en JSON une lecture prudente et conditionnelle pour le scénario "{req.scenarioName}" avec un niveau d'inaction politique de {req.inactionLevel}%.
+Schéma JSON :
+{{
+  "scenarioTitle": "Titre du scénario",
+  "temperatureAnomaly": "+X.XX°C (horizon siècle, conditionnel)",
+  "co2Concentration": "XXX ppm",
+  "generationsRemaining": 2.5,
+  "extinctionRiskPercentage": 50,
+  "humanImpactNarrative": "Analyse mesurée distinguant faits établis et projections",
+  "pacteCountermeasureDirectives": [
+    {{"domain": "Secteur", "action": "Action concrète", "targetGainYears": "+X années"}}
+  ]
+}}"""
+
+    fallback = {
+        "scenarioTitle": req.scenarioName,
+        "temperatureAnomaly": f"+{1.35 + req.inactionLevel * 0.02:.2f}°C",
+        "co2Concentration": f"{round(425.62 + req.inactionLevel * 0.35)} ppm",
+        "generationsRemaining": round(max(0.8, 4.5 - req.inactionLevel * 0.03), 1),
+        "extinctionRiskPercentage": min(95, round(20 + req.inactionLevel * 0.7)),
+        "humanImpactNarrative": "Estimation illustrative conditionnelle : l'ampleur des impacts dépend des politiques déployées et des contextes locaux.",
+        "pacteCountermeasureDirectives": [
+            {
+                "domain": "Énergie & Décarbonation",
+                "action": "Accélérer la baisse des combustibles fossiles et la détection des fuites de CH4",
+                "targetGainYears": "+10 années",
+            }
+        ],
+    }
+
+    try:
+        raw = generate_with_fallback(prompt, json_mode=True)
+        return safe_json_parse(raw, fallback)
+    except Exception:
+        return fallback
+
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run(app, host="0.0.0.0", port=8000)
